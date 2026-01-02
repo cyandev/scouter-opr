@@ -10,8 +10,8 @@ dotenv.config();
 import dataset from './dataset/midwest.json' with { type: "json" };
 const tbaEventCode = "2025ilch";
 
-
-dataset.splice(Math.floor(dataset.length * 0.2));
+// uncomment to chop data (eg. only 20% of midwest)
+// dataset.splice(Math.floor(dataset.length * 0.2));
 
 //get tba data
 const tbaResults = (await axios.get(`https://www.thebluealliance.com/api/v3/event/${tbaEventCode}/matches`, {
