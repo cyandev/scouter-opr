@@ -102,20 +102,36 @@ const b = [];
 const scoutersArray = Array.from(scouters).sort(); //sets are unordered, this gives us a stable order
 
 for (const allianceMatchError of allianceMatchErrors) {
-    const row = scoutersArray.map(scouterId => allianceMatchError.scouterIds.includes(scouterId) ? 1 : 0);
+    const row = [];
+    scoutersArray.forEach(scouterId => {
+        if(allianceMatchError.scouterIds.includes(scouterId)) {
+            row.push(allianceMatchError.absError);
+            row.push(1.0);    
+        } else {
+            row.push(0.0);
+            row.push(0.0);    
+        }
+    });
     A.push(row);
-    b.push([allianceMatchError.percentError]);
+    b.push([allianceMatchError.absError]);
 }
 
 // scouter oprs - non-negative least squares solution
 const scouterOpr = fcnnlsVector(new Matrix(A), new Matrix(b).getColumn(0)).K.to1DArray();
 
+// the even indices are the scouter oprs m factors and the odd indices are the scouter oprs b factors
+const scouterOprM = [];
+const scouterOprB = [];
+for (let i = 0; i < scouterOpr.length; i += 2) {
+    scouterOprM.push(scouterOpr[i]);
+    scouterOprB.push(scouterOpr[i + 1]);
+}
 
 // print scouter OPRs
-console.log("ScouterID, Accuracy, OPR, Median % Error, Samples");
+console.log("ScouterID, OPR M, OPR B, Median Abs Error, Samples");
 for (let i = 0; i < scoutersArray.length; i++) {
     const scouterErrors = allianceMatchErrors.filter(e => e.scouterIds.includes(scoutersArray[i]));
-    const medianError = scouterErrors.sort((a, b) => a.percentError - b.percentError)[Math.floor(scouterErrors.length / 2)].percentError; // sort them and find the length/2 th error.
+    const medianError = scouterErrors.sort((a, b) => a.absError - b.absError)[Math.floor(scouterErrors.length / 2)].absError; // sort them and find the length/2 th error.
 
     //calculate mix factor for mixing median and opr:
     const mixFactor = Math.pow(1.35, 1-scouterErrors.length); //more samples = less mix, constant is tunable
@@ -123,5 +139,5 @@ for (let i = 0; i < scoutersArray.length; i++) {
     //final adjusted error score (lower is better)
     const adjustedOpr = scouterOpr[i] * (1 - mixFactor) + medianError * mixFactor;
 
-    console.log(`${scoutersArray[i]}, ${(100 - (adjustedOpr)).toFixed(2)}%, ${scouterOpr[i].toFixed(2)}, ${medianError.toFixed(2)}, ${scouterErrors.length}`);
+    console.log(`${scoutersArray[i]}, ${scouterOprM[i].toFixed(3)}, ${scouterOprB[i].toFixed(3)}, ${medianError.toFixed(3)}, ${scouterErrors.length}`);
 }
